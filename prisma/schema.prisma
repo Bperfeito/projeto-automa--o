@@ -1,9 +1,7 @@
-// =============================================
-// prisma/schema.prisma — Modelo do Banco de Dados
-// =============================================
-// Aqui definimos as tabelas do banco de dados.
-// O Prisma vai ler este arquivo e criar o banco SQLite.
-// =============================================
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
   provider = "prisma-client-js"
@@ -14,39 +12,23 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Produto monitorado
+// Tabela de Produtos
 model Product {
-  id           Int            @id @default(autoincrement())
-  name         String         // Nome do produto
-  url          String         @unique // URL da Amazon
-  targetPrice  Float          // Preço alvo para disparo do alerta
-  currentPrice Float?         // Último preço coletado (nullable = pode não ter ainda)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-
-  // Relações (um produto tem vários registros de histórico e alertas)
-  priceHistory PriceHistory[]
-  alerts       Alert[]
+  id        String   @id @default(uuid())
+  name      String?  // O nome pode começar vazio até o scraper pegar o nome real
+  url       String   @unique // Não queremos cadastrar o mesmo link duas vezes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relacionamento: Um produto tem vários históricos de preço
+  prices    PriceHistory[]
 }
-
-// Histórico de preços coletados
+// Tabela de Histórico de Preços
 model PriceHistory {
-  id        Int      @id @default(autoincrement())
-  price     Float    // Preço coletado
-  checkedAt DateTime @default(now()) // Quando foi coletado
-
-  // Relação com o produto
-  productId Int
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-}
-
-// Alertas enviados via Telegram
-model Alert {
-  id           Int      @id @default(autoincrement())
-  priceAtAlert Float    // Preço que disparou o alerta
-  sentAt       DateTime @default(now())
-
-  // Relação com o produto
-  productId    Int
-  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id        String   @id @default(uuid())
+  price     Float    // Guardaremos o valor em formato numérico (ex: 159.99)
+  createdAt DateTime @default(now())
+  // Relacionamento: Esse preço pertence a qual produto?
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
 }
